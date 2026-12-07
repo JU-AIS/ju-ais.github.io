@@ -44,10 +44,12 @@ test('links page has no chrome and the right buttons', async ({ page }) => {
   await expect(page.locator('footer')).toHaveCount(0);
   const buttons = page.locator('.links__btn');
   for (const button of await buttons.all()) await expect(button).toBeVisible();
-  await expect(buttons.first()).toHaveAttribute('href', config.joinUrl);
+  await expect(buttons.first()).toHaveAttribute('href', '/apply');
+  await expect(buttons.nth(1)).toHaveAttribute('href', config.joinUrl);
   const nextEvent = page.locator('.links__btn[href^="/events#"]');
   expect(await nextEvent.count()).toBeLessThanOrEqual(1);
-  if (await nextEvent.count()) await expect(buttons.nth(1)).toHaveAttribute('href', /^\/events#[\w-]+$/);
+  if (await nextEvent.count()) await expect(buttons.nth(2)).toHaveAttribute('href', /^\/events#[\w-]+$/);
+  for (const button of await buttons.all()) await expect(button.locator('svg')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join our Discord' })).toHaveAttribute('href', config.discordUrl);
 });
 
@@ -227,4 +229,54 @@ test('/now redirects to the next event, or the club page without events', async 
   await page.route(/^https:\/\/(?!localhost)/, (route) => route.fulfill({ body: 'stub' }));
   await page.goto('/now');
   await expect(page).toHaveURL(expected);
+});
+
+test('/apply needs every step filled in, numbers the chosen project groups and shows what it would send', async ({ page }) => {
+  await page.goto('/apply');
+  const form = page.locator('.apply');
+  const next = form.getByRole('button', { name: 'Next' });
+  const error = form.locator('.apply__error');
+
+  await next.click();
+  await expect(error).toBeVisible();
+  await form.getByLabel('Name', { exact: true }).fill('Test Person');
+  await form.getByLabel('Student email').fill('test@student.ju.se');
+  await form.locator('.choice', { hasText: 'HLK' }).click();
+  await form.getByLabel('Programme').fill('Media and communication');
+  await form.locator('select[name="graduation"]').selectOption({ index: 1 });
+  await next.click();
+  await expect(form.locator('.apply__now')).toHaveText('Step 2 of 4');
+
+  await next.click();
+  await expect(error).toHaveText('Choose at least one project group.');
+  const growth = form.locator('.pick', { hasText: 'Growth' });
+  const research = form.locator('.pick', { hasText: 'AI Research' });
+  await growth.click();
+  await research.click();
+  await expect(growth.locator('.pick__rank')).toHaveText('1');
+  await expect(research.locator('.pick__rank')).toHaveText('2');
+  await next.click();
+
+  // The chosen groups come in the chosen order, and each needs at least one area.
+  await expect(form.locator('.areas:visible h3')).toHaveText(['Growth', 'AI Research']);
+  await next.click();
+  await expect(error).toHaveText('Tick at least one area for Growth.');
+  await form.locator('.choice', { hasText: 'AI journalism' }).click();
+  await form.locator('.choice', { hasText: 'Compare and benchmark AI models' }).click();
+  await next.click();
+  await expect(form.locator('.apply__now')).toHaveText('Step 4 of 4');
+
+  const send = form.getByRole('button', { name: 'Register your interest' });
+  await send.click();
+  await expect(error).toBeVisible();
+  await form.locator('.choice', { hasText: '3–5 hours' }).click();
+  await form.locator('.choice', { hasText: 'I agree' }).click();
+  await send.click();
+
+  const done = page.locator('.apply__done');
+  await expect(done).toBeVisible();
+  await expect(form).toBeHidden();
+  // Until the form has an address to send to, the page lists the answers instead of sending them.
+  await expect(done.locator('.apply__draft')).toContainText('Growth');
+  await expect(done.locator('.apply__draft')).toContainText('AI journalism');
 });
