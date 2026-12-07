@@ -18,6 +18,8 @@ npm run build    # output in dist/
 | Colors, fonts, radii and text sizes (tokens) | `src/styles/theme.css` |
 | Design system: every token, logo and UI pattern | [DESIGN.md](DESIGN.md) |
 | QR codes on `/qr` (one line per code) | `src/lib/qr-codes.ts` |
+| Project group texts and tick boxes on `/apply` | `src/data/project-groups.ts` |
+| Where `/apply` sends its answers (Google Form address and entry ids) | `src/data/application.ts` |
 | Logo | `public/logo.svg` (light bg), `public/logo-dark.svg` (dark bg), `public/favicon.svg` + PNGs rendered from it (`favicon-96.png`, `apple-touch-icon.png`, for Safari) |
 | HiTract club (event source) | `hitractClub` in `src/config.ts` |
 | Synced events (generated, not committed) | `src/content/events/hitract/` |
@@ -28,6 +30,7 @@ npm run build    # output in dist/
 |---|---|
 | `/`, `/events`, `/what-we-do`, `/about`, `/partners` | Main site |
 | `/links` | Link-in-bio page (no navbar/footer) |
+| `/apply` | Application form for the project groups. Four steps, up to three groups in order of preference. The top button on `/links` |
 | `/qr` | Swipeable QR codes (website, links, HiTract) with PNG/SVG download. `/links/qr` opens it on the links code |
 | `404.html` | Shown by GitHub Pages for unknown paths |
 
@@ -75,7 +78,7 @@ See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 | Discord, Instagram | [Simple Icons](https://simpleicons.org) | CC0. Logos are trademarks; Discord's and Meta's brand guidelines allow them, unmodified in white/black, to link to our own server/profile. |
 | LinkedIn | Simple Icons v8 (removed in later versions) | CC0. LinkedIn's brand guidelines allow the "in" logo in white/black to link to our own page. |
 | GitHub | [Simple Icons](https://simpleicons.org) | CC0. GitHub's logo guidelines allow the mark, unmodified, to link to our own organization. |
-| Email, QR code | [Material Icons](https://fonts.google.com/icons) `mail`, `qr_code` | Apache License 2.0, © Google. |
+| Email, QR code, and the buttons on `/links` | [Material Icons](https://fonts.google.com/icons) `mail`, `qr_code`, `assignment`, `person_add`, `event`, `language`, `business` | Apache License 2.0, © Google. |
 
 ## Maintenance
 

@@ -1,0 +1,530 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { config } from '../config';
+import { groups, ways } from '../data/project-groups';
+import { application, schools, hours, maxGroups } from '../data/application';
+
+const pool = groups.filter((group) => group.way === 'pool');
+const roles = groups.filter((group) => group.way === 'role');
+const year = new Date().getFullYear();
+const years = Array.from({ length: 6 }, (_, i) => String(year + i));
+const steps = ['About you', 'Project groups', 'Your areas', 'A little more'];
+---
+
+<Layout title="Apply" description={`Register your interest in a project group at ${config.shortName}. About three minutes, no CV needed.`}>
+  <section class="section section--dark page-head apply-head">
+    <div class="container">
+      <h1>Take a role</h1>
+      <p class="apply-line">The best AI projects need more than one field.</p>
+      <p class="page-head__lead">What you study is your way in. Register your interest in about three minutes. No CV needed.</p>
+      <div class="apply-actions">
+        <a href="#form" class="btn btn--primary">Register your interest</a>
+        <a href={config.joinUrl} class="text-link">Not a member yet?</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section apply-ways">
+    <div class="container">
+      <h2 class="reveal">Two ways in.</h2>
+      <ul class="ways">
+        {
+          [
+            { way: ways.pool, list: pool },
+            { way: ways.role, list: roles },
+          ].map(({ way, list }) => (
+            <li class="reveal">
+              <h3>{way.title}</h3>
+              <p>{way.text}</p>
+              <p class="ways__groups">{list.map((group) => group.name).join(', ')}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="ways__note reveal">Either way, you become a team member of a project group. In the talent pool that happens when a project starts, so a place in the pool is not yet a place in a team.</p>
+    </div>
+  </section>
+
+  <section class="section section--dark apply-groups">
+    <div class="container">
+      <h2 class="reveal">Find your project group.</h2>
+      <div class="groups">
+        {
+          groups.map((group) => (
+            <details class="group reveal">
+              <summary>
+                <span class="group__name">
+                  <h3>{group.name}</h3>
+                  <span class="group__way">{ways[group.way].label}</span>
+                </span>
+                <span class="group__line">{group.line}</span>
+                <span class="group__toggle" aria-hidden="true" />
+              </summary>
+              <div class="group__text">
+                {group.text.map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section apply-form" id="form">
+    <div class="container apply-wrap">
+      <div class="apply-intro">
+        <h2>Register your interest.</h2>
+        <p class="apply-intro__lead">Choose up to {maxGroups} project groups and tick what interests you. Roles and project teams start after New Year.</p>
+      </div>
+
+      <form class="apply" action={application.action} method="post" novalidate data-entries={JSON.stringify(application.entries)} data-max={maxGroups}>
+        <div class="apply__progress">
+          <p class="apply__now">Step 1 of {steps.length}</p>
+          <div class="apply__bars" aria-hidden="true">{steps.map((_, i) => <span class:list={{ on: i === 0 }} />)}</div>
+        </div>
+
+        <fieldset class="step is-current" data-title={steps[0]}>
+          <legend>{steps[0]}</legend>
+          <label class="field">
+            <span>Name</span>
+            <input name="name" type="text" autocomplete="name" required />
+          </label>
+          <label class="field">
+            <span>Student email</span>
+            <input name="email" type="email" autocomplete="email" placeholder="name@student.ju.se" required />
+          </label>
+          <div class="field">
+            <span id="school-label">School</span>
+            <div class="choices choices--row" role="radiogroup" aria-labelledby="school-label">
+              {schools.map((school) => <label class="choice"><input type="radio" name="school" value={school} required /><span>{school}</span></label>)}
+            </div>
+          </div>
+          <label class="field">
+            <span>Programme</span>
+            <input name="programme" type="text" required />
+          </label>
+          <label class="field field--short">
+            <span>Expected graduation</span>
+            <select name="graduation" required>
+              <option value="" selected disabled>Choose a year</option>
+              {years.map((y) => <option value={y}>{y}</option>)}
+              <option value="Later">Later</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset class="step" data-title={steps[1]}>
+          <legend>{steps[1]}</legend>
+          <p class="step__help">Choose up to {maxGroups}, in the order you prefer them.</p>
+          {
+            [
+              { way: ways.pool, list: pool },
+              { way: ways.role, list: roles },
+            ].map(({ way, list }) => (
+              <div class="picks">
+                <h3>{way.title}</h3>
+                {
+                  list.map((group) => (
+                    <label class="pick">
+                      <input type="checkbox" name="group" value={group.id} data-name={group.name} data-way={group.way} />
+                      <span class="pick__body">
+                        <strong>{group.name}</strong>
+                        <span>{group.line}</span>
+                      </span>
+                      <span class="pick__rank" aria-hidden="true" />
+                    </label>
+                  ))
+                }
+              </div>
+            ))
+          }
+        </fieldset>
+
+        <fieldset class="step" data-title={steps[2]}>
+          <legend>{steps[2]}</legend>
+          <div class="areas-list">
+            {
+              groups.map((group) => (
+                <section class="areas" data-group={group.id} hidden>
+                  <h3>{group.name}</h3>
+                  <p class="step__help">Which areas interest you? Tick at least one.</p>
+                  <div class="choices">
+                    {group.areas.map((area) => <label class="choice"><input type="checkbox" name={`areas-${group.id}`} value={area} /><span>{area}</span></label>)}
+                  </div>
+                  {
+                    group.projects && (
+                      <>
+                        <p class="step__help areas__sub">Example projects that sound interesting <em>(optional)</em>. They are examples, not finished projects.</p>
+                        <div class="choices">
+                          {
+                            group.projects.map((project) => (
+                              <label class="choice choice--project">
+                                <input type="checkbox" name={`projects-${group.id}`} value={project.name} />
+                                <span><strong>{project.name}</strong>{project.text}</span>
+                              </label>
+                            ))
+                          }
+                        </div>
+                      </>
+                    )
+                  }
+                </section>
+              ))
+            }
+          </div>
+          <label class="field idea" hidden>
+            <span>A project idea of your own <em>(optional)</em></span>
+            <textarea name="idea" rows="3" maxlength="500" placeholder="What is the problem, who has it, and what would you need?"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset class="step" data-title={steps[3]}>
+          <legend>{steps[3]}</legend>
+          <div class="field">
+            <span id="hours-label">How much time do you estimate that you are able to spend each week?</span>
+            <div class="choices choices--row" role="radiogroup" aria-labelledby="hours-label">
+              {hours.map((option) => <label class="choice"><input type="radio" name="hours" value={option} required /><span>{option}</span></label>)}
+            </div>
+          </div>
+          <label class="field">
+            <span>Away on placement or exchange this spring? <em>(optional)</em></span>
+            <input name="away" type="text" placeholder="VFU in weeks 10 to 14" />
+          </label>
+          <label class="field">
+            <span>A link you’d like us to see <em>(optional)</em></span>
+            <input name="link" type="text" inputmode="url" placeholder="LinkedIn, portfolio, GitHub, or a CV" />
+          </label>
+          <label class="field">
+            <span>Anything you’d like us to know? <em>(optional)</em></span>
+            <textarea name="note" rows="3" maxlength="500"></textarea>
+          </label>
+          <label class="choice choice--plain"><input type="checkbox" name="lead" value="Yes" /><span>I’d like to lead a team as Team Lead</span></label>
+          <label class="choice choice--plain"><input type="checkbox" name="consent" value="Yes" required /><span>I agree that {config.shortName} stores my answers for this recruitment. We delete them when recruitment is done, or sooner if you ask.</span></label>
+        </fieldset>
+
+        <!-- Bots fill every field; people never see this one. -->
+        <label class="apply__trap" aria-hidden="true">
+          Website <input name="website" tabindex="-1" autocomplete="off" />
+        </label>
+
+        <p class="apply__error" role="alert" hidden></p>
+        <div class="apply-actions apply__nav">
+          <button type="button" class="btn btn--secondary apply__back" hidden>Back</button>
+          <button type="button" class="btn btn--primary apply__next">Next</button>
+          <button type="submit" class="btn btn--primary apply__send" hidden>Register your interest</button>
+        </div>
+      </form>
+
+      <div class="apply__done" hidden>
+        <h2>Thank you.</h2>
+        <p>We read every answer. Roles and project teams start after New Year, and we will email you with the next step. Until then, come to an event.</p>
+        <div class="apply-actions">
+          <a href="/events" class="btn btn--primary">See events</a>
+        </div>
+        <div class="apply__draft" hidden>
+          <p class="apply__draft-note">Draft. The form is not connected yet, so nothing was sent. This is what it would send.</p>
+          <dl></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .apply-head, .apply-ways, .apply-groups, .apply-form { --text-ui: 0.95rem; --text-sm: 0.875rem; }
+  .apply-ways, .apply-form { background: var(--color-bg); }
+  .apply-line { margin: 0 0 1rem; font-size: clamp(1.35rem, 2.6vw, 1.9rem); line-height: 1.28; color: var(--color-accent); }
+  .apply-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; }
+  .apply-head .apply-actions { margin-top: 2rem; }
+  .apply-intro__lead { margin: 0; font-size: clamp(1.1rem, 1.6vw, 1.25rem); color: var(--color-text-muted); max-width: 36rem; }
+  .apply__draft-note { display: inline-block; margin: 0; padding: 0.55em 0.9em; border: 1px dashed currentColor; border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--color-accent); }
+
+  .ways { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 2.5rem 4rem; }
+  .ways li { padding-top: 1.25rem; border-top: 2px solid var(--color-accent); }
+  .ways h3 { font-size: clamp(1.5rem, 2.4vw, 1.9rem); margin-bottom: 0.6rem; }
+  .ways p { margin: 0; color: var(--color-text-muted); max-width: 32rem; }
+  .ways .ways__groups { margin-top: 1rem; font-weight: 700; color: var(--color-accent); }
+  .ways__note { margin: 2.5rem 0 0; max-width: 44rem; color: var(--color-text-muted); }
+  @media (min-width: 800px) {
+    .ways { grid-template-columns: 1fr 1fr; }
+  }
+
+  .groups { margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+  .group { border-top: 1px solid var(--color-line); }
+  .group:last-child { border-bottom: 1px solid var(--color-line); }
+  .group summary { position: relative; display: grid; gap: 0.3rem 2.5rem; align-items: baseline; padding-block: clamp(1.1rem, 2vw, 1.5rem); padding-right: 3rem; cursor: pointer; list-style: none; }
+  .group summary::-webkit-details-marker { display: none; }
+  .group__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem; }
+  .group h3 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+  .group__way { font-size: var(--text-sm); color: var(--color-accent); }
+  .group__line { color: var(--color-text-muted); }
+  .group__toggle { position: absolute; right: 0.25rem; top: 50%; width: 1.1rem; height: 1.1rem; translate: 0 -50%; }
+  .group__toggle::before, .group__toggle::after { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 2px; background: var(--color-accent); transition: rotate 0.25s ease; }
+  .group__toggle::after { rotate: 90deg; }
+  .group[open] .group__toggle::after { rotate: 0deg; }
+  .group__text { display: grid; gap: 1rem; padding: 0.25rem 0 2rem; max-width: 46rem; }
+  .group__text p { margin: 0; color: var(--color-text-muted); }
+  .group__text p:first-child { color: var(--color-text); }
+  @media (min-width: 700px) {
+    .group summary { grid-template-columns: minmax(16rem, 5fr) 7fr; }
+    .group__text { margin-left: calc((100% - 3rem - 2.5rem) * 5 / 12 + 2.5rem); }
+  }
+
+  .apply-wrap { display: grid; gap: 2.5rem 4rem; align-items: start; }
+  .apply-intro h2 { margin-bottom: 0.4em; }
+  @media (min-width: 960px) {
+    .apply-wrap { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+    .apply-intro { position: sticky; top: calc(var(--nav-height) + 2rem); }
+  }
+
+  .apply, .apply__done { display: grid; gap: 1.5rem; padding: clamp(1.25rem, 3vw, 2.25rem); background: var(--color-ink); border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+  .apply[hidden], .apply__done[hidden] { display: none; }
+  .apply__progress p { margin: 0 0 0.6rem; font-size: var(--text-ui); color: var(--color-text-muted); }
+  .apply__bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .apply__bars span { height: 3px; border-radius: 2px; background: var(--color-line); transition: background-color 0.3s ease; }
+  .apply__bars span.on { background: var(--color-accent); }
+
+  .step { display: grid; gap: 1.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .step legend { padding: 0; margin-bottom: 1.25rem; font-family: var(--font-heading); font-size: clamp(1.5rem, 2.4vw, 1.9rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; }
+  :global(html:not(.no-js)) .step:not(.is-current) { display: none; }
+  .step__help { margin: 0; font-size: var(--text-ui); color: var(--color-text-muted); }
+  .step__help em, .field em { font-style: normal; font-weight: 400; color: var(--color-text-muted); }
+
+  .field { display: grid; gap: 0.45rem; }
+  .field[hidden] { display: none; }
+  .field > span { font-size: var(--text-ui); font-weight: 600; }
+  .field--short { max-width: 14rem; }
+  .apply input[type='text'], .apply input[type='email'], .apply select, .apply textarea {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-deep) 55%, transparent);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+  }
+  .apply select option { color: var(--color-ink); }
+  .apply textarea { resize: vertical; }
+  .apply ::placeholder { color: var(--color-text-muted); opacity: 0.7; }
+  .apply input:focus-visible, .apply select:focus-visible, .apply textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-color: transparent; }
+
+  .choices { display: grid; gap: 0.6rem; }
+  .choices--row { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+  .choice { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.7rem 0.9rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease; }
+  .choice:hover { border-color: var(--color-line-hover); }
+  .choice:has(input:checked) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+  .choice:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .choice input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0.2rem 0 0; accent-color: var(--color-accent); }
+  .choice input:focus-visible { outline: none; }
+  .choice--project strong { display: block; font-weight: 600; }
+  .choice--project span { font-size: var(--text-ui); color: var(--color-text-muted); }
+  .choice--project strong { font-size: 1.0625rem; color: var(--color-text); }
+  .choice--plain { padding: 0; border: 0; background: none; }
+  .choice--plain:has(input:checked) { background: none; }
+  .choice--plain span { font-size: var(--text-ui); }
+  @media (min-width: 620px) {
+    .choices:not(.choices--row) { grid-template-columns: 1fr 1fr; }
+  }
+
+  .picks { display: grid; gap: 0.6rem; }
+  .picks + .picks { margin-top: 0.75rem; }
+  .picks h3 { margin: 0 0 0.2rem; font-family: var(--font-body); font-size: var(--text-ui); font-weight: 600; letter-spacing: 0; color: var(--color-accent); }
+  .pick { position: relative; display: block; padding: 0.9rem 3.4rem 0.9rem 1.1rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease; }
+  .pick:hover { border-color: var(--color-line-hover); }
+  .pick input { position: absolute; opacity: 0; pointer-events: none; }
+  .pick:has(input:checked) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+  .pick:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .pick:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+  .pick__body { display: grid; gap: 0.15rem; }
+  .pick__body strong { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 400; }
+  .pick__body span { font-size: var(--text-ui); color: var(--color-text-muted); }
+  .pick__rank { position: absolute; right: 1rem; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--color-line-strong); border-radius: 50%; font-size: var(--text-ui); font-weight: 600; }
+  .pick:has(input:checked) .pick__rank { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-ink); }
+
+  .areas-list { display: grid; gap: 2.25rem; }
+  .areas { display: grid; gap: 0.8rem; }
+  .areas[hidden] { display: none; }
+  .areas h3 { margin: 0; font-size: 1.5rem; }
+  .areas__sub { margin-top: 0.6rem; }
+
+  .apply__error { margin: 0; color: var(--color-accent); font-weight: 600; }
+  .apply__nav [hidden] { display: none; }
+  .apply__trap { position: absolute; left: -9999px; }
+
+  .apply__done h2 { margin: 0; }
+  .apply__done > p { margin: 0; color: var(--color-text-muted); }
+  .apply__draft { display: grid; gap: 1rem; margin-top: 1rem; }
+  .apply__draft[hidden] { display: none; }
+  .apply__draft dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.4rem 1.25rem; margin: 0; font-size: var(--text-ui); }
+  .apply__draft :global(dt) { color: var(--color-text-muted); }
+  .apply__draft :global(dd) { margin: 0; }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.apply')!;
+  const done = document.querySelector<HTMLElement>('.apply__done')!;
+  const steps = [...form.querySelectorAll<HTMLFieldSetElement>('.step')];
+  const bars = [...form.querySelectorAll<HTMLElement>('.apply__bars span')];
+  const now = form.querySelector<HTMLElement>('.apply__now')!;
+  const error = form.querySelector<HTMLElement>('.apply__error')!;
+  const back = form.querySelector<HTMLButtonElement>('.apply__back')!;
+  const next = form.querySelector<HTMLButtonElement>('.apply__next')!;
+  const send = form.querySelector<HTMLButtonElement>('.apply__send')!;
+  const picks = [...form.querySelectorAll<HTMLInputElement>('input[name="group"]')];
+  const areasList = form.querySelector<HTMLElement>('.areas-list')!;
+  const idea = form.querySelector<HTMLElement>('.idea')!;
+  const max = Number(form.dataset.max);
+  const entries: Record<string, string> = JSON.parse(form.dataset.entries ?? '{}');
+
+  let current = 0;
+  // Group ids in the order they were chosen: first choice first.
+  let order: string[] = [];
+
+  function fail(message: string) {
+    error.textContent = message;
+    error.hidden = false;
+    return false;
+  }
+
+  function show(index: number) {
+    current = index;
+    steps.forEach((step, i) => step.classList.toggle('is-current', i === index));
+    bars.forEach((bar, i) => bar.classList.toggle('on', i <= index));
+    now.textContent = `Step ${index + 1} of ${steps.length}`;
+    back.hidden = index === 0;
+    next.hidden = index === steps.length - 1;
+    send.hidden = index !== steps.length - 1;
+    error.hidden = true;
+  }
+
+  function syncPicks() {
+    for (const pick of picks) {
+      const rank = order.indexOf(pick.value);
+      pick.closest('.pick')!.querySelector('.pick__rank')!.textContent = rank < 0 ? '' : String(rank + 1);
+      pick.disabled = rank < 0 && order.length >= max;
+    }
+    // The areas step lists the chosen groups in the chosen order.
+    for (const section of areasList.querySelectorAll<HTMLElement>('.areas')) {
+      section.hidden = !order.includes(section.dataset.group!);
+    }
+    for (const id of order) areasList.append(areasList.querySelector(`[data-group="${id}"]`)!);
+    idea.hidden = !picks.some((pick) => pick.checked && pick.dataset.way === 'pool');
+  }
+
+  for (const pick of picks) {
+    pick.addEventListener('change', () => {
+      order = pick.checked ? [...order, pick.value] : order.filter((id) => id !== pick.value);
+      error.hidden = true;
+      syncPicks();
+    });
+  }
+
+  function valid(index: number) {
+    const step = steps[index];
+    for (const field of step.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
+      if (field.checkValidity()) continue;
+      if (field.type !== 'radio' && field.type !== 'checkbox') field.focus();
+      const label = field.name === 'consent' ? 'Tick the box to agree before sending.' : field.type === 'email' ? 'Enter a valid email address.' : 'Fill in every field to continue.';
+      return fail(label);
+    }
+    if (index === 1 && order.length === 0) return fail('Choose at least one project group.');
+    if (index === 2) {
+      for (const id of order) {
+        if (!form.querySelector(`input[name="areas-${id}"]:checked`)) {
+          const name = picks.find((pick) => pick.value === id)!.dataset.name;
+          return fail(`Tick at least one area for ${name}.`);
+        }
+      }
+    }
+    return true;
+  }
+
+  function go(index: number) {
+    show(index);
+    form.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  next.addEventListener('click', () => valid(current) && go(current + 1));
+  back.addEventListener('click', () => go(current - 1));
+  form.addEventListener('input', () => (error.hidden = true));
+
+  // One answer per question, keyed like the entries in src/data/application.ts.
+  function answers() {
+    const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? '').trim();
+    const name = (id?: string) => picks.find((pick) => pick.value === id)?.dataset.name ?? '';
+    const chosenWays = new Set(picks.filter((pick) => pick.checked).map((pick) => pick.dataset.way));
+    const record: Record<string, string | string[]> = {
+      name: text('name'),
+      email: text('email'),
+      school: text('school'),
+      programme: text('programme'),
+      graduation: text('graduation'),
+      way: chosenWays.size === 2 ? 'Both' : chosenWays.has('pool') ? 'Talent pool' : 'Operational role',
+      first: name(order[0]),
+      second: name(order[1]),
+      third: name(order[2]),
+    };
+    for (const id of order) {
+      record[`areas-${id}`] = data.getAll(`areas-${id}`).map(String);
+      const projects = data.getAll(`projects-${id}`).map(String);
+      if (projects.length) record[`projects-${id}`] = projects;
+    }
+    Object.assign(record, {
+      idea: idea.hidden ? '' : text('idea'),
+      hours: text('hours'),
+      away: text('away'),
+      lead: text('lead'),
+      link: text('link'),
+      note: text('note'),
+      consent: text('consent'),
+    });
+    return record;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!valid(current)) return;
+    const record = answers();
+    const isBot = new FormData(form).get('website');
+    const action = form.getAttribute('action');
+
+    if (!action) {
+      const list = done.querySelector('dl')!;
+      for (const [key, value] of Object.entries(record)) {
+        const shown = Array.isArray(value) ? value.join(', ') : value;
+        if (!shown) continue;
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = key;
+        dd.textContent = shown;
+        list.append(dt, dd);
+      }
+      done.querySelector<HTMLElement>('.apply__draft')!.hidden = false;
+    } else {
+      // Every question in the Google Form is a text question, so a list of ticks goes in as one line.
+      const body = new FormData();
+      for (const [key, value] of Object.entries(record)) {
+        const answer = Array.isArray(value) ? value.join('; ') : value;
+        if (entries[key] && answer) body.append(entries[key], answer);
+      }
+      send.disabled = true;
+      send.textContent = 'Sending…';
+      try {
+        // Google Forms doesn't allow reading the reply (no CORS), so a sent request counts as success.
+        if (!isBot) await fetch(action, { method: 'POST', mode: 'no-cors', body });
+      } catch {
+        send.disabled = false;
+        send.textContent = 'Try again';
+        return;
+      }
+    }
+    form.hidden = true;
+    done.hidden = false;
+    done.scrollIntoView({ block: 'center' });
+  });
+
+  show(0);
+  syncPicks();
+</script>
