@@ -17,7 +17,7 @@ const nextEvent = upcoming[0];
 
 const links = [
   { label: 'Recruitment forms, apply now.', href: '/apply', Icon: Apply, primary: true },
-  { label: 'Join now', href: config.joinUrl, Icon: Join },
+  { label: 'Become a member', href: config.joinUrl, Icon: Join },
   ...(nextEvent
     ? [{ label: `${nextEvent.data.title} · ${formatDate(nextEvent.data.date)}`, href: `/events#${nextEvent.id}`, Icon: Event }]
     : []),
