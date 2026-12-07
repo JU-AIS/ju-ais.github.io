@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { config } from '../../src/config';
+import { application } from '../../src/data/application';
 import { qrCodes } from '../../src/lib/qr-codes';
 
 test('home shows hero with join and Discord links', async ({ page }) => {
@@ -231,7 +232,10 @@ test('/now redirects to the next event, or the club page without events', async 
   await expect(page).toHaveURL(expected);
 });
 
-test('/apply needs every step filled in, numbers the chosen project groups and shows what it would send', async ({ page }) => {
+test('/apply needs every step filled in, numbers the chosen project groups and sends the answers', async ({ page }) => {
+  // Stub Google so test runs never add rows to the real Sheet.
+  await page.route(application.action, (route) => route.fulfill({ status: 200 }));
+  const sent = page.waitForRequest(application.action);
   await page.goto('/apply');
   const form = page.locator('.apply');
   const next = form.getByRole('button', { name: 'Next' });
@@ -276,7 +280,7 @@ test('/apply needs every step filled in, numbers the chosen project groups and s
   const done = page.locator('.apply__done');
   await expect(done).toBeVisible();
   await expect(form).toBeHidden();
-  // Until the form has an address to send to, the page lists the answers instead of sending them.
-  await expect(done.locator('.apply__draft')).toContainText('Growth');
-  await expect(done.locator('.apply__draft')).toContainText('AI journalism');
+  const body = (await sent).postData() ?? '';
+  expect(body).toContain(`name="${application.entries.first}"\r\n\r\nGrowth`);
+  expect(body).toContain(`name="${application.entries['areas-growth']}"\r\n\r\nAI journalism`);
 });
