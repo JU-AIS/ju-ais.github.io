@@ -503,10 +503,11 @@ const steps = ['About you', 'Project groups', 'Your areas', 'A little more'];
       }
       done.querySelector<HTMLElement>('.apply__draft')!.hidden = false;
     } else {
+      // Every question in the Google Form is a text question, so a list of ticks goes in as one line.
       const body = new FormData();
       for (const [key, value] of Object.entries(record)) {
-        if (!entries[key]) continue;
-        for (const item of Array.isArray(value) ? value : [value]) if (item) body.append(entries[key], item);
+        const answer = Array.isArray(value) ? value.join('; ') : value;
+        if (entries[key] && answer) body.append(entries[key], answer);
       }
       send.disabled = true;
       send.textContent = 'Sending…';
